@@ -1,19 +1,3 @@
-/**
- * ============================================
- * SERVER APPLICATION ENTRY POINT
- * ============================================
- * 
- * This file initializes the Express server, configures middleware,
- * sets up routes, and connects to MongoDB.
- * 
- * Structure:
- * - Express app configuration
- * - Middleware setup (CORS, JSON parsing, sessions)
- * - Route registration
- * - Database connection
- * - Server startup
- */
-
 import express from "express";
 import cors from "cors";
 import dotenv from "dotenv";
