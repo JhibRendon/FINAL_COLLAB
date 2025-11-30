@@ -6,18 +6,42 @@
  * Centralized response handling for consistent API responses
  * All endpoints will use these utilities for standardized status codes
  * and response formats
+ * 
+ * HTTP Status Codes:
+ * 200 - OK: Request successful, resource in message body
+ * 201 - Created: Request successful, new resource created
+ * 400 - Bad Request: The request was invalid (validation error)
+ * 401 - Unauthorized: Invalid token or token expired
+ * 403 - Forbidden: Request valid but lacks valid authentication credentials
+ * 404 - Not Found: Resource does not exist
+ * 500 - Internal Server Error: Server encountered an error
  */
 
 /**
- * Send success response
+ * Send success response (200 - OK)
  * @param {Object} res - Express response object
  * @param {*} data - Response data
  * @param {String} message - Optional success message
- * @param {Number} statusCode - HTTP status code (default: 200)
  */
-export const sendSuccess = (res, data, message = "Success", statusCode = 200) => {
+export const sendSuccess = (res, data, message = "Request successful", statusCode = 200) => {
   return res.status(statusCode).json({
     success: true,
+    code: statusCode,
+    message,
+    data,
+  });
+};
+
+/**
+ * Send created response (201 - Created)
+ * @param {Object} res - Express response object
+ * @param {*} data - Newly created resource data
+ * @param {String} message - Optional success message
+ */
+export const sendCreated = (res, data, message = "Resource created successfully") => {
+  return res.status(201).json({
+    success: true,
+    code: 201,
     message,
     data,
   });
@@ -33,6 +57,7 @@ export const sendSuccess = (res, data, message = "Success", statusCode = 200) =>
 export const sendError = (res, message, statusCode = 500, error = null) => {
   const response = {
     success: false,
+    code: statusCode,
     message,
   };
 
@@ -42,6 +67,57 @@ export const sendError = (res, message, statusCode = 500, error = null) => {
   }
 
   return res.status(statusCode).json(response);
+};
+
+/**
+ * Send Bad Request response (400)
+ * Use for validation errors or invalid request format
+ * @param {Object} res - Express response object
+ * @param {String} message - Error message
+ */
+export const sendBadRequest = (res, message = "The request was invalid (validation error)") => {
+  return sendError(res, message, 400);
+};
+
+/**
+ * Send Unauthorized response (401)
+ * Use when invalid or expired token is provided
+ * @param {Object} res - Express response object
+ * @param {String} message - Error message
+ */
+export const sendUnauthorized = (res, message = "Invalid token or token expired") => {
+  return sendError(res, message, 401);
+};
+
+/**
+ * Send Forbidden response (403)
+ * Use when request lacks valid authentication credentials
+ * @param {Object} res - Express response object
+ * @param {String} message - Error message
+ */
+export const sendForbidden = (res, message = "Request valid but lacks valid authentication credentials") => {
+  return sendError(res, message, 403);
+};
+
+/**
+ * Send Not Found response (404)
+ * Use when resource does not exist
+ * @param {Object} res - Express response object
+ * @param {String} message - Error message
+ */
+export const sendNotFound = (res, message = "Resource does not exist") => {
+  return sendError(res, message, 404);
+};
+
+/**
+ * Send Server Error response (500)
+ * Use when server encounters an error
+ * @param {Object} res - Express response object
+ * @param {String} message - Error message
+ * @param {*} error - Optional error details
+ */
+export const sendServerError = (res, message = "Server encountered an error", error = null) => {
+  return sendError(res, message, 500, error);
 };
 
 /**

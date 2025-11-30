@@ -6,7 +6,7 @@
   import Donor from "../models/Donor.js";
   import Admin from "../models/Admin.js";
   import Campaign from "../models/Campaign.js";
-  import Donation from "../models/Donation.js"; // Make sure you have a Donation model
+  import Donation from "../models/Donation.js"; 
   import ActivityLog from "../models/ActivityLog.js";
   import Notification from "../models/Notification.js";
 

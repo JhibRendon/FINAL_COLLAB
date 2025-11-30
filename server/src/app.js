@@ -1,3 +1,19 @@
+/**
+ * ============================================
+ * SERVER APPLICATION ENTRY POINT
+ * ============================================
+ * 
+ * This file initializes the Express server, configures middleware,
+ * sets up routes, and connects to MongoDB.
+ * 
+ * Structure:
+ * - Express app configuration
+ * - Middleware setup (CORS, JSON parsing, sessions)
+ * - Route registration
+ * - Database connection
+ * - Server startup
+ */
+
 import express from "express";
 import cors from "cors";
 import dotenv from "dotenv";
@@ -119,7 +135,7 @@ app.use("/api/notifications", notificationRoute); // Donor notifications
  * Root endpoint - Server health check
  */
 app.get("/", (req, res) => {
-  res.send("✅ Backend running!");
+  res.send("Backend running!");
 });
 
 // ============================================
@@ -136,7 +152,7 @@ mongoose
     useUnifiedTopology: true,
   })
   .then(async () => {
-    console.log("✅ MongoDB connected successfully");
+    console.log("MongoDB connected successfully");
     
     // Normalize admin roles in database (fix lowercase 'admin' -> 'Admin')
     try {
@@ -145,7 +161,7 @@ mongoose
         { $set: { role: "Admin" } }
       );
       if (result.modifiedCount > 0) {
-        console.log(`✅ Normalized ${result.modifiedCount} admins with lowercase role to 'Admin'`);
+        console.log(`Normalized ${result.modifiedCount} admins with lowercase role to 'Admin'`);
       }
       
       const superResult = await Admin.updateMany(
@@ -153,14 +169,14 @@ mongoose
         { $set: { role: "SuperAdmin" } }
       );
       if (superResult.modifiedCount > 0) {
-        console.log(`✅ Normalized ${superResult.modifiedCount} superadmins with incorrect case to 'SuperAdmin'`);
+        console.log(`Normalized ${superResult.modifiedCount} superadmins with incorrect case to 'SuperAdmin'`);
       }
     } catch (normErr) {
-      console.warn("⚠️  Could not normalize admin roles:", normErr.message);
+      console.warn("Could not normalize admin roles:", normErr.message);
     }
   })
   .catch((err) => {
-    console.error("❌ MongoDB Connection Error:", err.message);
+    console.error("MongoDB Connection Error:", err.message);
     console.error("Connection String:", process.env.MONGODB_URL);
     console.error("\nTroubleshooting tips:");
     console.error("1. Check if your IP is whitelisted in MongoDB Atlas Network Access");

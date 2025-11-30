@@ -57,7 +57,7 @@ router.post("/register", async (req, res) => {
       },
     });
   } catch (err) {
-    console.error("❌ Registration Error:", err);
+    console.error("Registration Error:", err);
     res
       .status(500)
       .json({ success: false, message: "Server error during registration." });
@@ -92,7 +92,7 @@ router.post("/login", async (req, res) => {
         .json({ success: false, message: "User not found." });
     }
 
-    console.log(`✅ Found ${userType} for email: ${email}`);
+    console.log(`Found ${userType} for email: ${email}`);
     if (userType === "donor") {
       console.log(`   Name: ${user.name}, Contact: ${user.contactNumber}, Address: ${user.address}`);
     }
@@ -162,7 +162,7 @@ router.post("/login", async (req, res) => {
       },
     });
   } catch (err) {
-    console.error("❌ Login Error:", err);
+    console.error("Login Error:", err);
     res
       .status(500)
       .json({ success: false, message: "Server error during login." });
