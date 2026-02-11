@@ -41,3 +41,4 @@ Thumbs.db
 # Build outputs
 dist/
 build/
+client/node_modules/
