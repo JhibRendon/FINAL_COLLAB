@@ -24,7 +24,7 @@ const activityLogSchema = new mongoose.Schema({
   },
   resourceType: {
     type: String,
-    enum: ["campaign", "donation", "donor", "category", "system"],
+    enum: ["campaign", "donation", "donor", "category", "admin", "system"],
     default: "system",
   },
   resourceId: {

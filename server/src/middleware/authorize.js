@@ -52,35 +52,36 @@ export const authorize = (requiredRole) => {
 export const hasPermission = (requiredPermission) => {
   return async (req, res, next) => {
     try {
+      console.log(`\n🔐 PERMISSION CHECK: "${requiredPermission}"`);
+      
       if (!req.admin || !req.admin.id) {
+        console.error("❌ FAILED: req.admin not set - auth middleware might not have run");
         return res.status(401).json({ success: false, message: "Not authenticated" });
       }
 
-      // Check SuperAdmin collection first
-      let admin = await SuperAdmin.findById(req.admin.id);
-      
-      // If not in SuperAdmin collection, check Admin collection
-      if (!admin) {
-        admin = await Admin.findById(req.admin.id);
-      }
-
-      if (!admin) {
-        return res.status(404).json({ success: false, message: "Admin not found" });
-      }
+      console.log(`📋 req.admin found: role="${req.admin.role}", permissions: ${req.admin.permissions?.length || 0} items`);
 
       // SuperAdmin has all permissions
-      if (admin.role === ADMIN_ROLES.SUPER_ADMIN) {
+      if (req.admin.role === ADMIN_ROLES.SUPER_ADMIN) {
+        console.log("✅ PASS: SuperAdmin bypasses permission check");
         return next();
       }
 
-      // Check if admin has the required permission
-      if (!admin.permissions || !admin.permissions.includes(requiredPermission)) {
+      // Check if admin has the required permission (use req.admin from auth middleware)
+      const hasRequiredPermission = req.admin.permissions && req.admin.permissions.includes(requiredPermission);
+      
+      if (!hasRequiredPermission) {
+        console.error(`❌ FAILED: Admin lacks "${requiredPermission}"`);
+        console.error(`   Admin permissions: [${req.admin.permissions?.join(", ") || "NONE"}]`);
         return res.status(403).json({
           success: false,
           message: `Permission denied. Required permission: ${requiredPermission}`,
+          requiredPermission,
+          userPermissions: req.admin.permissions || []
         });
       }
 
+      console.log(`✅ PASS: Admin has "${requiredPermission}"`);
       next();
     } catch (error) {
       console.error("Permission check error:", error);
@@ -96,39 +97,38 @@ export const hasPermission = (requiredPermission) => {
 export const hasAnyPermission = (requiredPermissions) => {
   return async (req, res, next) => {
     try {
+      console.log(`\n🔐 PERMISSION CHECK (ANY): [${requiredPermissions.join(", ")}]`);
+      
       if (!req.admin || !req.admin.id) {
+        console.error("❌ FAILED: req.admin not set - auth middleware might not have run");
         return res.status(401).json({ success: false, message: "Not authenticated" });
       }
 
-      // Check SuperAdmin collection first
-      let admin = await SuperAdmin.findById(req.admin.id);
-      
-      // If not in SuperAdmin collection, check Admin collection
-      if (!admin) {
-        admin = await Admin.findById(req.admin.id);
-      }
-
-      if (!admin) {
-        return res.status(404).json({ success: false, message: "Admin not found" });
-      }
+      console.log(`📋 req.admin found: role="${req.admin.role}", permissions: ${req.admin.permissions?.length || 0} items`);
 
       // SuperAdmin has all permissions
-      if (admin.role === ADMIN_ROLES.SUPER_ADMIN) {
+      if (req.admin.role === ADMIN_ROLES.SUPER_ADMIN) {
+        console.log("✅ PASS: SuperAdmin bypasses permission check");
         return next();
       }
 
       // Check if admin has any of the required permissions
       const hasAny = requiredPermissions.some((perm) =>
-        admin.permissions && admin.permissions.includes(perm)
+        req.admin.permissions && req.admin.permissions.includes(perm)
       );
 
       if (!hasAny) {
+        console.error(`❌ FAILED: Admin lacks all of [${requiredPermissions.join(", ")}]`);
+        console.error(`   Admin permissions: [${req.admin.permissions?.join(", ") || "NONE"}]`);
         return res.status(403).json({
           success: false,
           message: "Permission denied",
+          requiredPermissions,
+          userPermissions: req.admin.permissions || []
         });
       }
 
+      console.log(`✅ PASS: Admin has at least one required permission`);
       next();
     } catch (error) {
       console.error("Permission check error:", error);
@@ -144,39 +144,38 @@ export const hasAnyPermission = (requiredPermissions) => {
 export const hasAllPermissions = (requiredPermissions) => {
   return async (req, res, next) => {
     try {
+      console.log(`\n🔐 PERMISSION CHECK (ALL): [${requiredPermissions.join(", ")}]`);
+      
       if (!req.admin || !req.admin.id) {
+        console.error("❌ FAILED: req.admin not set - auth middleware might not have run");
         return res.status(401).json({ success: false, message: "Not authenticated" });
       }
 
-      // Check SuperAdmin collection first
-      let admin = await SuperAdmin.findById(req.admin.id);
-      
-      // If not in SuperAdmin collection, check Admin collection
-      if (!admin) {
-        admin = await Admin.findById(req.admin.id);
-      }
-
-      if (!admin) {
-        return res.status(404).json({ success: false, message: "Admin not found" });
-      }
+      console.log(`📋 req.admin found: role="${req.admin.role}", permissions: ${req.admin.permissions?.length || 0} items`);
 
       // SuperAdmin has all permissions
-      if (admin.role === ADMIN_ROLES.SUPER_ADMIN) {
+      if (req.admin.role === ADMIN_ROLES.SUPER_ADMIN) {
+        console.log("✅ PASS: SuperAdmin bypasses permission check");
         return next();
       }
 
       // Check if admin has all required permissions
       const hasAll = requiredPermissions.every((perm) =>
-        admin.permissions && admin.permissions.includes(perm)
+        req.admin.permissions && req.admin.permissions.includes(perm)
       );
 
       if (!hasAll) {
+        console.error(`❌ FAILED: Admin lacks one or more of [${requiredPermissions.join(", ")}]`);
+        console.error(`   Admin permissions: [${req.admin.permissions?.join(", ") || "NONE"}]`);
         return res.status(403).json({
           success: false,
           message: "Insufficient permissions",
+          requiredPermissions,
+          userPermissions: req.admin.permissions || []
         });
       }
 
+      console.log(`✅ PASS: Admin has all required permissions`);
       next();
     } catch (error) {
       console.error("Permission check error:", error);

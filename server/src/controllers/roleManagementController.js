@@ -11,25 +11,7 @@
 import Admin, { ADMIN_ROLES, PERMISSIONS, ROLE_PERMISSIONS } from "../models/Admin.js";
 import ActivityLog from "../models/ActivityLog.js";
 import { sendSuccess, sendError, HTTP_CODES } from "../utils/responseHandler.js";
-
-/**
- * Calculate access level based on permissions
- * @param {Array} permissions - Admin permissions array
- * @param {String} role - Admin role
- * @returns {Number} Access level percentage (0-100)
- */
-const calculateAccessLevel = (permissions, role) => {
-  if (role === ADMIN_ROLES.SUPER_ADMIN) {
-    return 100; // SuperAdmin always has 100% access
-  }
-
-  // For regular admins, calculate based on permissions count
-  const maxPermissions = Object.values(PERMISSIONS).length;
-  const permissionPercentage = (permissions.length / maxPermissions) * 80; // Max 80% for admins
-  const baseLevel = 20; // Base level for any admin
-
-  return Math.round(baseLevel + permissionPercentage);
-};
+import { calculateDynamicRole, calculateAccessLevel, validateAndCleanPermissions } from "../utils/rbacCalculator.js";
 
 /**
  * Get admin for editing with version tracking
@@ -45,14 +27,21 @@ export const getAdminForEditing = async (req, res) => {
       return sendError(res, "Admin not found", HTTP_CODES.NOT_FOUND);
     }
 
+    // Calculate dynamic role and access level
+    const { role: dynamicRole, tierLevel } = calculateDynamicRole(admin.permissions);
+    const accessLevel = calculateAccessLevel(admin.permissions, admin.role);
+
     // Return admin with version info for MVCC
     const enrichedAdmin = {
       _id: admin._id,
       name: admin.name,
       email: admin.email,
-      role: admin.role,
+      role: dynamicRole, // Use calculated dynamic role
+      originalRole: admin.role, // Store original for reference
       permissions: admin.permissions,
-      accessLevel: calculateAccessLevel(admin.permissions, admin.role),
+      permissionCount: admin.permissions.length,
+      tierLevel,
+      accessLevel,
       __v: admin.__v, // Version for optimistic locking
       updatedAt: admin.updatedAt,
       createdAt: admin.createdAt,
@@ -149,25 +138,42 @@ export const updateAdminRole = async (req, res) => {
       admin.email = email.toLowerCase();
     }
 
-    // Update role with validation
+    // Update role with validation (only if explicitly provided and valid)
     if (role && Object.values(ADMIN_ROLES).includes(role)) {
       admin.role = role;
     }
 
-    // Update permissions with validation
-    if (permissions && Array.isArray(permissions)) {
-      const validPermissions = permissions.filter((perm) =>
-        Object.values(PERMISSIONS).includes(perm)
-      );
-      admin.permissions = validPermissions;
+    // Update permissions with validation and cleaning
+    // ⚠️ Important: Check Array.isArray() specifically, not just truthiness
+    // because empty array [] is falsy but valid permission update (= remove all perms)
+    if (Array.isArray(permissions)) {
+      const cleanedPerms = validateAndCleanPermissions(permissions);
+      console.log(`🔧 PERMISSIONS UPDATE: Received ${permissions.length} perms, validated to ${cleanedPerms.length} perms`);
+      admin.permissions = cleanedPerms;
+    } else {
+      console.log(`⚠️  PERMISSIONS NOT UPDATED: permissions is not an array, type=${typeof permissions}, value=${permissions}`);
     }
 
-    // Recalculate access level
-    admin.accessLevel = calculateAccessLevel(admin.permissions, admin.role);
+    // ============================================
+    // ACCESS LEVEL RECALCULATION
+    // ============================================
+    // Recalculate access level based on permissions (NOT role)
+    // Role stays as explicitly assigned (Admin/SuperAdmin), permissions can be any count
+    const finalAccessLevel = calculateAccessLevel(admin.permissions, admin.role);
+    console.log(`📊 FINAL STATE BEFORE SAVE: permissions=${admin.permissions.length}, accessLevel=${finalAccessLevel}%`);
+    admin.accessLevel = finalAccessLevel;
     admin.updatedAt = new Date();
 
     // Save with automatic __v increment
     await admin.save();
+    
+    // ⚠️ CRITICAL: Fetch fresh from database to verify what was actually saved
+    const savedAdmin = await Admin.findById(admin._id);
+    console.log(`💾 AFTER SAVE - DATABASE STATE: permissions=${savedAdmin.permissions.length}, accessLevel=${savedAdmin.accessLevel}%`);
+    if (savedAdmin.permissions.length > 0) {
+      console.log(`   ⚠️ WARNING: Expected 0 permissions but database has ${savedAdmin.permissions.length}!`);
+      console.log(`   Permissions found: ${JSON.stringify(savedAdmin.permissions)}`);
+    }
 
     // Log activity
     await ActivityLog.create({
@@ -175,21 +181,27 @@ export const updateAdminRole = async (req, res) => {
       userId: req.admin.id.toString(),
       userName: req.admin.name || "SuperAdmin",
       action: "Admin Role Updated",
-      details: `Updated admin ${admin.name} (${admin.email}) - Role: ${admin.role}, Permissions: ${admin.permissions.length}`,
+      details: `Updated admin ${savedAdmin.name} (${savedAdmin.email}) - Role: ${savedAdmin.role}, Permissions: ${savedAdmin.permissions.length}`,
       resourceType: "admin",
-      resourceId: admin._id.toString(),
+      resourceId: savedAdmin._id.toString(),
     });
 
+    // Calculate final dynamic role for response
+    const { role: finalDynamicRole, tierLevel: finalTierLevel } = calculateDynamicRole(savedAdmin.permissions);
+
     return sendSuccess(res, {
-      _id: admin._id,
-      name: admin.name,
-      email: admin.email,
-      role: admin.role,
-      permissions: admin.permissions,
-      accessLevel: admin.accessLevel,
-      __v: admin.__v, // Return new version
-      updatedAt: admin.updatedAt,
-    }, "Admin role updated successfully", HTTP_CODES.OK);
+      _id: savedAdmin._id,
+      name: savedAdmin.name,
+      email: savedAdmin.email,
+      role: finalDynamicRole,
+      originalRole: savedAdmin.role,
+      permissions: savedAdmin.permissions,
+      permissionCount: savedAdmin.permissions.length,
+      tierLevel: finalTierLevel,
+      accessLevel: savedAdmin.accessLevel,
+      __v: savedAdmin.__v, // Return new version
+      updatedAt: savedAdmin.updatedAt,
+    }, "Admin role updated successfully - role auto-calculated based on permissions", HTTP_CODES.OK);
   } catch (error) {
     console.error("Error updating admin role:", error);
 

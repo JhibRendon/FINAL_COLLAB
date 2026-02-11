@@ -1,18 +1,4 @@
-/**
- * ============================================
- * SERVER APPLICATION ENTRY POINT
- * ============================================
- * 
- * This file initializes the Express server, configures middleware,
- * sets up routes, and connects to MongoDB.
- * 
- * Structure:
- * - Express app configuration
- * - Middleware setup (CORS, JSON parsing, sessions)
- * - Route registration
- * - Database connection
- * - Server startup
- */
+// Express server - initializes app, middleware, routes, and database
 
 import express from "express";
 import cors from "cors";
@@ -25,7 +11,6 @@ import authMiddleware from "./middleware/auth.js";
 import { concurrencyControl } from "./middleware/concurrencyControl.js";
 
 // Import routes
-import campaignRoutes from "./routes/campaignRoute.js";
 import donorRoutes from "./routes/donorRoute.js";
 import adminRoutes from "./routes/adminRoute.js";
 import superAdminRoutes from "./routes/superAdminRoute.js";
@@ -48,27 +33,34 @@ const app = express();
 // MIDDLEWARE CONFIGURATION
 // ============================================
 
-/**
- * CORS Configuration
- * Allows cross-origin requests from the React frontend
- */
+// CORS: Allow requests from React frontend (Vite on multiple ports)
 app.use(
   cors({
-    origin: ["http://localhost:5173"], // Vite port
+    origin: ["http://localhost:5173", "http://localhost:5174", "http://localhost:5175"], // Vite ports
     methods: ["GET", "POST", "PUT", "DELETE"],
     credentials: true, // Allow cookies/credentials
   })
 );
 
-/**
- * Security Headers Middleware
- * Configures Cross-Origin-Opener-Policy to allow OAuth popups in multiple tabs
- * This prevents "Cross-Origin-Opener-Policy policy would block the window.postMessage call" errors
- */
+// Security headers for OAuth popups and multi-tab support
 app.use((req, res, next) => {
   // Allow cross-origin opener policy for OAuth popups and multiple tabs
   res.setHeader('Cross-Origin-Opener-Policy', 'same-origin-allow-popups');
   res.setHeader('Cross-Origin-Embedder-Policy', 'require-corp');
+  
+  // Content Security Policy for Google Identity Services
+  // Allows Google's CDN and API endpoints
+  res.setHeader(
+    'Content-Security-Policy',
+    "default-src 'self'; " +
+    "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://accounts.google.com https://www.google.com https://www.gstatic.com https://www.googletagmanager.com; " +
+    "frame-src 'self' https://accounts.google.com https://www.google.com; " +
+    "connect-src 'self' http://localhost:5000 http://localhost:5173 https://accounts.google.com https://www.google.com https://www.googleapis.com; " +
+    "img-src 'self' data: https: http:; " +
+    "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; " +
+    "font-src 'self' https://fonts.gstatic.com; " +
+    "object-src 'none';"
+  );
   
   // Ensure CORS headers are properly set for all responses
   res.setHeader('Access-Control-Allow-Credentials', 'true');
@@ -79,24 +71,14 @@ app.use((req, res, next) => {
   next();
 });
 
-/**
- * Body Parser Middleware
- * Parse JSON and URL-encoded request bodies
- */
+// Parse JSON and form data
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 
-/**
- * CONCURRENCY CONTROL MIDDLEWARE
- * Prevents duplicate requests from reaching the backend (double-click protection)
- * Applies to all POST, PUT, DELETE requests
- */
+// Double-click protection for POST, PUT, DELETE
 app.use(concurrencyControl);
 
-/**
- * Session Middleware
- * Manages user sessions for authentication
- */
+// Session management for authentication
 if (!process.env.SESSION_SECRET) {
   console.error("❌ FATAL ERROR: SESSION_SECRET not set in .env file");
   process.exit(1);
@@ -113,18 +95,14 @@ app.use(
 // ROUTE REGISTRATION
 // ============================================
 
-/**
- * API Routes
- * All backend endpoints are prefixed with /api
- */
-app.use("/api/donor", donorRoutes);        // Donor-related routes
+// API Routes (all prefixed with /api)
+app.use("/api/donor", donorRoutes);        // Donor-related routes (includes campaigns)
 app.use("/api/admin", adminRoutes);       // Admin-related routes (RBAC: Create/Delete)
 app.use("/api/admin/manage-roles", roleManagementRoutes); // Role Management routes (Edit with MVCC)
 app.use("/api/superadmin", superAdminRoutes); // SuperAdmin-related routes
 app.use("/api/auth", googleAuthRoute);    // Google OAuth routes
 app.use("/api/manual-auth", manualAuthRoute); // Manual authentication routes
 app.use("/api/reset", resetRoute);        // Password reset routes
-app.use("/api/donor", campaignRoutes);    // Campaign routes (donor access)
 app.use("/api/notifications", notificationRoute); // Donor notifications
 
 // ============================================
@@ -188,15 +166,35 @@ mongoose
 // ============================================
 // SERVER STARTUP
 // ============================================
-
 /**
  * Start the server
- * Listens on the port specified in environment variables or defaults to 5000
+ * Listens on the port specified in environment variables or finds an available port starting from 5000
  */
 const PORT = process.env.PORT || 5000;
-app.listen(PORT, () =>
-  console.log(`🚀 Server running on port ${PORT}`)
-);
+
+// Start server with error handling for port conflicts
+const startServer = (portToTry = PORT) => {
+  const server = app.listen(portToTry, () => {
+    console.log(`🚀 Server running on port ${portToTry}`);
+  });
+
+  server.on('error', (err) => {
+    if (err.code === 'EADDRINUSE') {
+      console.error(`❌ Port ${portToTry} is in use`);
+      if (portToTry < 5010) {
+        console.log(`🔄 Trying port ${portToTry + 1}...`);
+        startServer(portToTry + 1);
+      } else {
+        console.error('Could not find an available port between 5000-5010');
+        process.exit(1);
+      }
+    } else {
+      throw err;
+    }
+  });
+};
+
+startServer();
 
 // Export app for testing purposes
 export default app;

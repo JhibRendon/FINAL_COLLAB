@@ -48,6 +48,20 @@ const donorSchema = new mongoose.Schema({
     default: null,
   },
 
+  // 👇 Login security - failed attempt tracking
+  failedLoginAttempts: {
+    type: Number,
+    default: 0,
+  },
+  lastFailedLoginAt: {
+    type: Date,
+    default: null,
+  },
+  lockoutUntil: {
+    type: Date,
+    default: null, // null = not locked
+  },
+
   createdAt: {
     type: Date,
     default: Date.now,

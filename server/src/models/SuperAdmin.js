@@ -1,4 +1,5 @@
 import mongoose from "mongoose";
+import { PERMISSIONS } from "./Admin.js";
 
 const superAdminSchema = new mongoose.Schema({
   name: {
@@ -23,30 +24,18 @@ const superAdminSchema = new mongoose.Schema({
   // SuperAdmin has all permissions by default
   permissions: {
     type: [String],
-    default: [
-      "create_campaign",
-      "view_campaigns",
-      "approve_campaign",
-      "reject_campaign",
-      "delete_campaign",
-      "edit_campaign",
-      "view_donations",
-      "manage_donations",
-      "create_admin",
-      "view_admins",
-      "edit_admin",
-      "delete_admin",
-      "view_donors",
-      "manage_donors",
-      "manage_categories",
-      "view_activity_logs",
-      "manage_system_settings",
-    ],
+    default: () => Object.values(PERMISSIONS), // All 18 permissions
   },
   // Access level is always 100 for SuperAdmin
   accessLevel: {
     type: Number,
     default: 100,
+    immutable: true,
+  },
+  // Tier level is always 4 for SuperAdmin
+  tierLevel: {
+    type: Number,
+    default: 4,
     immutable: true,
   },
   profileImage: {
@@ -80,6 +69,19 @@ const superAdminSchema = new mongoose.Schema({
   lastLogin: {
     type: Date,
     default: null,
+  },
+  // 👇 Login security - failed attempt tracking
+  failedLoginAttempts: {
+    type: Number,
+    default: 0,
+  },
+  lastFailedLoginAt: {
+    type: Date,
+    default: null,
+  },
+  lockoutUntil: {
+    type: Date,
+    default: null, // null = not locked
   },
   createdAt: {
     type: Date,

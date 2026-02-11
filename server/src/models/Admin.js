@@ -1,9 +1,16 @@
 import mongoose from "mongoose";
 
-// Define role enums
+// Define role enums - supports dynamic role calculation based on permissions
+// Roles are automatically assigned based on permission count:
+// - 1-5 permissions: JuniorAdmin
+// - 6-11 permissions: Admin
+// - 12-17 permissions: SeniorAdmin
+// - 18 permissions: SuperAdmin (all permissions)
 export const ADMIN_ROLES = {
-  SUPER_ADMIN: "SuperAdmin",
-  ADMIN: "Admin",
+  JUNIOR_ADMIN: "JuniorAdmin",      // 1-5 permissions
+  ADMIN: "Admin",                   // 6-11 permissions
+  SENIOR_ADMIN: "SeniorAdmin",      // 12-17 permissions
+  SUPER_ADMIN: "SuperAdmin",        // 18 permissions - full access
 };
 
 // Define permission enums for granular control
@@ -73,12 +80,12 @@ const adminSchema = new mongoose.Schema({
   // Custom permissions - allows SuperAdmin to grant specific permissions to Admins
   permissions: {
     type: [String],
-    default: () => ROLE_PERMISSIONS[ADMIN_ROLES.ADMIN],
+    default: [], // Start with 0 permissions - SuperAdmin must explicitly grant permissions
   },
   // Access level percentage (0-100)
   accessLevel: {
     type: Number,
-    default: 60, // Base level for new admins
+    default: 0, // Starts at 0 until SuperAdmin assigns permissions
     min: 0,
     max: 100,
   },
@@ -112,6 +119,19 @@ const adminSchema = new mongoose.Schema({
   resetCodeExpire: {
     type: Date,
     default: null,
+  },
+  // 👇 Login security - failed attempt tracking
+  failedLoginAttempts: {
+    type: Number,
+    default: 0,
+  },
+  lastFailedLoginAt: {
+    type: Date,
+    default: null,
+  },
+  lockoutUntil: {
+    type: Date,
+    default: null, // null = not locked
   },
   // Status flags
   isActive: {

@@ -84,7 +84,7 @@ const authMiddleware = async (req, res, next) => {
         return res.status(401).json({ message: "SuperAdmin not found" });
       }
       console.log("✅ SuperAdmin found:", user.email);
-    } else if (decoded.role === "admin") {
+    } else if (decoded.role === "Admin") {
       console.log("👤 Looking up admin with ID:", decoded.id);
       user = await Admin.findById(decoded.id);
       if (!user) {
@@ -92,7 +92,7 @@ const authMiddleware = async (req, res, next) => {
         return res.status(401).json({ message: "Admin not found" });
       }
       console.log("✅ Admin found:", user.email);
-    } else if (decoded.role === "donor") {
+    } else if (decoded.role === "Donor") {
       console.log("👤 Looking up donor with ID:", decoded.id);
       user = await Donor.findById(decoded.id);
       if (!user) {
@@ -110,7 +110,7 @@ const authMiddleware = async (req, res, next) => {
     console.log(`\n✅ Auth SUCCESS: User logged in as ${decoded.role}: ${user.email}`);
     
     // Also attach admin object if admin/superadmin is authenticated (for RBAC middleware)
-    if (decoded.role === "admin" || decoded.role === "SuperAdmin") {
+    if (decoded.role === "Admin" || decoded.role === "SuperAdmin") {
       req.admin = {
         id: user._id,
         role: user.role || decoded.role, // Use database role, fallback to token role
@@ -127,5 +127,42 @@ const authMiddleware = async (req, res, next) => {
   }
 };
 
+/**
+ * Super Admin Authentication Middleware
+ * Ensures only Super Admins can access certain routes
+ * 
+ * @param {Object} req - Express request object
+ * @param {Object} res - Express response object
+ * @param {Function} next - Express next middleware function
+ */
+const authenticateSuperAdmin = async (req, res, next) => {
+  try {
+    // First run the standard auth middleware to authenticate the user
+    await authMiddleware(req, res, (err) => {
+      if (err) return next(err);
+      return null;
+    });
+
+    // Check if user is authenticated and is a SuperAdmin
+    if (!req.user || req.user.role !== 'SuperAdmin') {
+      console.log("❌ Unauthorized access attempt to SuperAdmin route by:", req.user ? req.user.role : "unauthenticated user");
+      return res.status(403).json({ 
+        success: false,
+        message: "Access denied: Super Admin privileges required" 
+      });
+    }
+
+    console.log("✅ Super Admin authenticated:", req.user.email);
+    next();
+  } catch (err) {
+    console.error("❌ Super Admin auth error:", err.message);
+    res.status(401).json({ 
+      success: false,
+      message: "Unauthorized: " + err.message 
+    });
+  }
+};
+
 export default authMiddleware;
+export { authenticateSuperAdmin };
 

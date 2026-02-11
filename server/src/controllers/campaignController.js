@@ -1,6 +1,28 @@
-import Campaign from "../models/Campaign.js"; // your Mongoose model
+import Campaign from "../models/Campaign.js";
 
-// Create a new campaign
+/**
+ * DEPRECATED CONTROLLER
+ * This controller is being phased out. Most functions have been migrated to:
+ * - campaignExploreController.js (donor campaign browsing)
+ * - campaignApprovalController.js (admin campaign management)
+ * - donationController.js (public campaign submission)
+ * 
+ * Remaining function:
+ * - createCampaign() - Kept for backward compatibility
+ */
+
+/**
+ * Create a new campaign (PUBLIC - No authentication required)
+ * This creates a campaign that requires admin approval before appearing
+ * 
+ * DEPRECATED: Use donationController.submitCampaign instead
+ * POST /api/donor/create (legacy endpoint for backward compatibility)
+ * 
+ * @param {Object} req - Express request with campaign data in body
+ * @param {Object} res - Express response
+ * 
+ * @deprecated Use POST /api/donor/submit-campaign instead
+ */
 export const createCampaign = async (req, res) => {
   try {
     const campaignData = req.body;
@@ -112,26 +134,11 @@ export const createCampaign = async (req, res) => {
   }
 };
 
-// Get all campaigns (for Explore page)
-export const getAllCampaigns = async (req, res) => {
-  try {
-    const campaigns = await Campaign.find(); // fetch all campaigns
-    res.status(200).json(campaigns);
-  } catch (error) {
-    console.error("Error fetching campaigns:", error);
-    res.status(500).json({ message: "Failed to fetch campaigns" });
-  }
-};
-
-// Optionally: Get campaign by ID
-export const getCampaignById = async (req, res) => {
-  try {
-    const { id } = req.params;
-    const campaign = await Campaign.findById(id);
-    if (!campaign) return res.status(404).json({ message: "Campaign not found" });
-    res.status(200).json(campaign);
-  } catch (error) {
-    console.error(error);
-    res.status(500).json({ message: "Failed to fetch campaign" });
-  }
-};
+/**
+ * DEPRECATED FUNCTIONS - These have been moved to other controllers:
+ * 
+ * getAllCampaigns() → campaignApprovalController.getAllCampaigns()
+ * getCampaignById() → campaignExploreController.getCampaignById()
+ * 
+ * See the refactored controllers for current implementations.
+ */
