@@ -1,1 +1,43 @@
-node_modules
+# Dependencies
+node_modules/
+npm-debug.log
+yarn-error.log
+
+# Environment variables
+.env
+.env.local
+.env.*.local
+
+# Documentation files (local reference only)
+*.md
+*.txt
+GITHUB_REPOSITORY\ URL.txt
+
+# Test and utility scripts
+server/checkAllAccounts.js
+server/check_admin_perms.mjs
+server/check_data.js
+server/check_data.mjs
+server/deleteOtherSuperAdmins.js
+server/fixAdminPermissions.js
+server/fixSuperAdminTierLevel.js
+server/fixTierLevelDirect.js
+server/google-login-diagnostic.js
+restart-servers.bat
+
+# Garbage files
+nul
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Build outputs
+dist/
+build/
