@@ -1,0 +1,77 @@
+/* SuperAdmin Layout Styles */
+
+.superadmin-layout {
+  display: flex;
+  min-height: 100vh;
+  background: #f9fafb;
+}
+
+.superadmin-main-content {
+  flex: 1;
+  margin-left: 280px;
+  overflow-y: auto;
+  background: linear-gradient(135deg, #f9fafb 0%, #f3f4f6 100%);
+  min-height: 100vh;
+  transition: margin-left 0.3s ease;
+  padding: 0;
+}
+
+/* When sidebar is collapsed */
+.superadmin-main-content.sidebar-collapsed {
+  margin-left: 80px;
+}
+
+/* Mobile responsiveness */
+@media (max-width: 1024px) {
+  .superadmin-main-content {
+    margin-left: 0;
+  }
+
+  .superadmin-main-content.sidebar-collapsed {
+    margin-left: 0;
+  }
+}
+
+/* Header area inside main content */
+.superadmin-header {
+  background: white;
+  padding: 1.5rem 2rem;
+  border-bottom: 2px solid #1f2937;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+  margin-bottom: 2rem;
+}
+
+.superadmin-header h1 {
+  font-size: 1.875rem;
+  font-weight: 700;
+  color: #1f2937;
+  margin: 0 0 0.5rem 0;
+}
+
+.superadmin-header p {
+  color: #6b7280;
+  margin: 0;
+  font-size: 0.95rem;
+}
+
+/* Content container */
+.superadmin-container {
+  max-width: 1400px;
+  margin: 0 auto;
+  padding: 2rem;
+}
+
+@media (max-width: 768px) {
+  .superadmin-container {
+    padding: 1rem;
+  }
+
+  .superadmin-header {
+    padding: 1rem;
+    margin-bottom: 1rem;
+  }
+
+  .superadmin-header h1 {
+    font-size: 1.5rem;
+  }
+}
